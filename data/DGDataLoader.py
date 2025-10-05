@@ -5,7 +5,7 @@ from data.DGDataReader import *
 from data.ConcatDataset import ConcatDataset
 from utils.tools import *
 
-default_input_dir = 'C:\\Users\\Daniel\\OneDrive - VNU-HCMUS\\Desktop\\Seminar-Domain_Generalization\\CIRL\\data\\datalists\\'
+default_input_dir = ''
 
 digits_datset = ["mnist", "mnist_m", "svhn", "syn"]
 pacs_dataset = ["art_painting", "cartoon", "photo", "sketch"]
