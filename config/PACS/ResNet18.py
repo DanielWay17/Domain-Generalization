@@ -69,7 +69,7 @@ classifier_optimizer = {
     "weight_decay": 5e-4,
     "nesterov": True,
     "sched_type": "step",
-    "lr_decay_step": int(epoch * 0.8),
+    "lr_decay_step": int(epoch * 0.8),  # Trigger at 80% of total epochs
     "lr_decay_rate": lr_decay_rate,
 }
 optimizer["classifier_optimizer"] = classifier_optimizer
