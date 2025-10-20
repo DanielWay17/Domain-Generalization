@@ -1,6 +1,7 @@
 import bisect
 from torch.utils.data import Dataset
 
+
 class ConcatDataset(Dataset):
     """
     Dataset to concatenate multiple datasets.
@@ -23,7 +24,7 @@ class ConcatDataset(Dataset):
 
     def __init__(self, datasets):
         super(ConcatDataset, self).__init__()
-        assert len(datasets) > 0, 'datasets should not be an empty iterable'
+        assert len(datasets) > 0, "datasets should not be an empty iterable"
         self.datasets = list(datasets)
         self.cumulative_sizes = self.cumsum(self.datasets)
 

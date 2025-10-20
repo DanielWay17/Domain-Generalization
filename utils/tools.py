@@ -3,6 +3,7 @@ from torchvision.utils import save_image
 import numpy as np
 import torch.nn.functional as F
 
+
 def denorm(tensor, device, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]):
     std = torch.Tensor(std).reshape(-1, 1, 1).to(device)
     mean = torch.Tensor(mean).reshape(-1, 1, 1).to(device)
@@ -10,7 +11,9 @@ def denorm(tensor, device, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]
     return res
 
 
-def save_image_from_tensor_batch(batch, column, path, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225], device='cpu'):
+def save_image_from_tensor_batch(
+    batch, column, path, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225], device="cpu"
+):
     batch = denorm(batch, device, mean, std)
     save_image(batch, path, nrow=column)
 
@@ -49,17 +52,18 @@ def step_rampup(current, rampup_length):
         return 0.0
 
 
-def get_current_consistency_weight(epoch, weight, rampup_length, rampup_type='step'):
-    if rampup_type == 'step':
+def get_current_consistency_weight(epoch, weight, rampup_length, rampup_type="step"):
+    if rampup_type == "step":
         rampup_func = step_rampup
-    elif rampup_type == 'linear':
+    elif rampup_type == "linear":
         rampup_func = linear_rampup
-    elif rampup_type == 'sigmoid':
+    elif rampup_type == "sigmoid":
         rampup_func = sigmoid_rampup
     else:
         raise ValueError("Rampup schedule not implemented")
 
     return weight * rampup_func(epoch, rampup_length)
+
 
 def off_diagonal(x):
     # return a flattened view of the off-diagonal elements of a square matrix
@@ -67,10 +71,11 @@ def off_diagonal(x):
     assert n == m
     return x.flatten()[:-1].view(n - 1, n + 1)[:, 1:].flatten()
 
+
 def factorization_loss(f_a, f_b):
     # empirical cross-correlation matrix
-    f_a_norm = (f_a - f_a.mean(0)) / (f_a.std(0)+1e-6)
-    f_b_norm = (f_b - f_b.mean(0)) / (f_b.std(0)+1e-6)
+    f_a_norm = (f_a - f_a.mean(0)) / (f_a.std(0) + 1e-6)
+    f_b_norm = (f_b - f_b.mean(0)) / (f_b.std(0) + 1e-6)
     c = torch.mm(f_a_norm.T, f_b_norm) / f_a_norm.size(0)
 
     on_diag = torch.diagonal(c).add_(-1).pow_(2).mean()

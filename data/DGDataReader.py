@@ -8,6 +8,7 @@ import os
 import torch
 import torch.nn.functional as F
 
+
 class DGDataset(Dataset):
     def __init__(self, args, names, labels, transformer=None):
         self.args = args
@@ -21,12 +22,11 @@ class DGDataset(Dataset):
     def __getitem__(self, index):
         img_name = self.names[index]
         img_name = os.path.join(self.args.input_dir, img_name)
-        img = Image.open(img_name).convert('RGB')
+        img = Image.open(img_name).convert("RGB")
         if self.transformer is not None:
             img = self.transformer(img)
         label = self.labels[index]
         return img, label
-
 
 
 class FourierDGDataset(Dataset):
@@ -39,7 +39,7 @@ class FourierDGDataset(Dataset):
         self.post_transform = get_post_transform()
         self.from_domain = from_domain
         self.alpha = alpha
-        
+
         self.flat_names = []
         self.flat_labels = []
         self.flat_domains = []
@@ -58,7 +58,7 @@ class FourierDGDataset(Dataset):
         label = self.flat_labels[index]
         domain = self.flat_domains[index]
         img_name = os.path.join(self.args.input_dir, img_name)
-        img = Image.open(img_name).convert('RGB')
+        img = Image.open(img_name).convert("RGB")
         img_o = self.transformer(img)
 
         img_s, label_s, domain_s = self.sample_image(domain)
@@ -71,23 +71,22 @@ class FourierDGDataset(Dataset):
         return img, label, domain
 
     def sample_image(self, domain):
-        if self.from_domain == 'all':
-            domain_idx = random.randint(0, len(self.names)-1)
-        elif self.from_domain == 'inter':
+        if self.from_domain == "all":
+            domain_idx = random.randint(0, len(self.names) - 1)
+        elif self.from_domain == "inter":
             domains = list(range(len(self.names)))
             domains.remove(domain)
             domain_idx = random.sample(domains, 1)[0]
-        elif self.from_domain == 'intra':
+        elif self.from_domain == "intra":
             domain_idx = domain
         else:
             raise ValueError("Not implemented")
-        img_idx = random.randint(0, len(self.names[domain_idx])-1)
+        img_idx = random.randint(0, len(self.names[domain_idx]) - 1)
         img_name_sampled = self.names[domain_idx][img_idx]
         img_name_sampled = os.path.join(self.args.input_dir, img_name_sampled)
-        img_sampled = Image.open(img_name_sampled).convert('RGB')
+        img_sampled = Image.open(img_name_sampled).convert("RGB")
         label_sampled = self.labels[domain_idx][img_idx]
         return self.transformer(img_sampled), label_sampled, domain_idx
-
 
 
 def get_dataset(args, path, train=False, image_size=224, crop=False, jitter=0, config=None):
@@ -100,7 +99,7 @@ def get_dataset(args, path, train=False, image_size=224, crop=False, jitter=0, c
     return DGDataset(args, names, labels, img_transform)
 
 
-def get_fourier_dataset(args, path, image_size=224, crop=False, jitter=0, from_domain='all', alpha=1.0, config=None):
+def get_fourier_dataset(args, path, image_size=224, crop=False, jitter=0, from_domain="all", alpha=1.0, config=None):
     assert isinstance(path, list)
     names = []
     labels = []
@@ -118,8 +117,3 @@ def get_fourier_dataset(args, path, image_size=224, crop=False, jitter=0, from_d
 
     img_transform = get_pre_transform(image_size, crop, jitter)
     return FourierDGDataset(args, names, labels, img_transform, from_domain, alpha)
-
-
-
-
-

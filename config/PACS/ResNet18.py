@@ -6,7 +6,7 @@ warmup_epoch = 5
 warmup_type = "sigmoid"
 lr = 0.001
 lr_decay_rate = 0.1
-lam_const = 5.0    # loss weight for factorization loss
+lam_const = 5.0  # loss weight for factorization loss
 T = 10.0
 k = 308
 
@@ -41,11 +41,7 @@ encoder = {
 }
 networks["encoder"] = encoder
 
-classifier = {
-    "name": "base",
-    "in_dim": 512,
-    "num_classes": num_classes
-}
+classifier = {"name": "base", "in_dim": 512, "num_classes": num_classes}
 networks["classifier"] = classifier
 
 config["networks"] = networks
@@ -62,19 +58,19 @@ encoder_optimizer = {
     "nesterov": True,
     "sched_type": "step",
     "lr_decay_step": int(epoch * 0.8),
-    "lr_decay_rate": lr_decay_rate
+    "lr_decay_rate": lr_decay_rate,
 }
 optimizer["encoder_optimizer"] = encoder_optimizer
 
 classifier_optimizer = {
     "optim_type": "sgd",
-    "lr": 10*lr,
+    "lr": 10 * lr,
     "momentum": 0.9,
     "weight_decay": 5e-4,
     "nesterov": True,
     "sched_type": "step",
     "lr_decay_step": int(epoch * 0.8),
-    "lr_decay_rate": lr_decay_rate
+    "lr_decay_rate": lr_decay_rate,
 }
 optimizer["classifier_optimizer"] = classifier_optimizer
 

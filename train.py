@@ -15,19 +15,23 @@ from utils.tools import *
 from models.classifier import Masker
 
 import warnings
+
 warnings.filterwarnings("ignore")
 from warnings import simplefilter
-simplefilter(action='ignore', category=FutureWarning)
+
+simplefilter(action="ignore", category=FutureWarning)
 
 
 def get_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", choices=available_datasets, help="Source", nargs='+')
+    parser.add_argument("--source", choices=available_datasets, help="Source", nargs="+")
     parser.add_argument("--target", choices=available_datasets, help="Target")
     parser.add_argument("--input_dir", default=None, help="The directory of dataset lists")
     parser.add_argument("--output_dir", default=None, help="The directory to save logs and models")
     parser.add_argument("--config", default=None, help="Experiment configs")
-    parser.add_argument("--tf_logger", type=ast.literal_eval, default=True, help="If true will save tensorboard compatible logs")
+    parser.add_argument(
+        "--tf_logger", type=ast.literal_eval, default=True, help="If true will save tensorboard compatible logs"
+    )
     args = parser.parse_args()
     config_file = "config." + args.config.replace("/", ".")
     print(f"\nLoading experiment {args.config}\n")
@@ -48,23 +52,27 @@ class Trainer:
         self.classifier = get_classifier_from_config(self.config["networks"]["classifier"]).to(device)
         self.classifier_ad = get_classifier_from_config(self.config["networks"]["classifier"]).to(device)
         dim = self.config["networks"]["classifier"]["in_dim"]
-        self.masker = Masker(in_dim=dim, num_classes = dim,middle = 4*dim,k=self.config["k"]).to(device)
-       
+        self.masker = Masker(in_dim=dim, num_classes=dim, middle=4 * dim, k=self.config["k"]).to(device)
+
         # optimizers
-        self.encoder_optim, self.encoder_sched = \
-            get_optim_and_scheduler(self.encoder, self.config["optimizer"]["encoder_optimizer"])
-        self.classifier_optim, self.classifier_sched = \
-            get_optim_and_scheduler(self.classifier, self.config["optimizer"]["classifier_optimizer"])
-        self.classifier_ad_optim, self.classifier_ad_sched = \
-            get_optim_and_scheduler(self.classifier_ad, self.config["optimizer"]["classifier_optimizer"])
-        self.masker_optim, self.masker_sched = \
-            get_optim_and_scheduler(self.masker, self.config["optimizer"]["classifier_optimizer"])
+        self.encoder_optim, self.encoder_sched = get_optim_and_scheduler(
+            self.encoder, self.config["optimizer"]["encoder_optimizer"]
+        )
+        self.classifier_optim, self.classifier_sched = get_optim_and_scheduler(
+            self.classifier, self.config["optimizer"]["classifier_optimizer"]
+        )
+        self.classifier_ad_optim, self.classifier_ad_sched = get_optim_and_scheduler(
+            self.classifier_ad, self.config["optimizer"]["classifier_optimizer"]
+        )
+        self.masker_optim, self.masker_sched = get_optim_and_scheduler(
+            self.masker, self.config["optimizer"]["classifier_optimizer"]
+        )
 
         # dataloaders
         self.train_loader = get_fourier_train_dataloader(args=self.args, config=self.config)
         self.val_loader = get_val_dataloader(args=self.args, config=self.config)
         self.test_loader = get_test_loader(args=self.args, config=self.config)
-        self.eval_loader = {'val': self.val_loader, 'test': self.test_loader}
+        self.eval_loader = {"val": self.val_loader, "test": self.test_loader}
 
     def _do_epoch(self):
         criterion = nn.CrossEntropyLoss()
@@ -124,17 +132,19 @@ class Trainer:
             num_samples_dict["inf"] = int(scores_inf.size(0))
 
             # factorization loss for features between ori and aug
-            loss_fac = factorization_loss(features_ori,features_aug)
+            loss_fac = factorization_loss(features_ori, features_aug)
             loss_dict["fac"] = loss_fac.item()
 
             # get consistency weight
-            const_weight = get_current_consistency_weight(epoch=self.current_epoch,
-                                                          weight=self.config["lam_const"],
-                                                          rampup_length=self.config["warmup_epoch"],
-                                                          rampup_type=self.config["warmup_type"])
+            const_weight = get_current_consistency_weight(
+                epoch=self.current_epoch,
+                weight=self.config["lam_const"],
+                rampup_length=self.config["warmup_epoch"],
+                rampup_type=self.config["warmup_type"],
+            )
 
             # calculate total loss
-            total_loss = 0.5*loss_cls_sup + 0.5*loss_cls_inf + const_weight*loss_fac
+            total_loss = 0.5 * loss_cls_sup + 0.5 * loss_cls_inf + const_weight * loss_fac
             loss_dict["total"] = total_loss.item()
 
             # backward
@@ -144,7 +154,6 @@ class Trainer:
             self.encoder_optim.step()
             self.classifier_optim.step()
             self.classifier_ad_optim.step()
-
 
             ## ---------------------------------- step2: update masker------------------------------
             self.masker_optim.zero_grad()
@@ -158,7 +167,7 @@ class Trainer:
 
             loss_cls_sup = criterion(scores_sup, labels)
             loss_cls_inf = criterion(scores_inf, labels)
-            total_loss = 0.5*loss_cls_sup - 0.5*loss_cls_inf
+            total_loss = 0.5 * loss_cls_sup - 0.5 * loss_cls_inf
             total_loss.backward()
             self.masker_optim.step()
 
@@ -170,7 +179,7 @@ class Trainer:
                 iters=len(self.train_loader),
                 losses=loss_dict,
                 samples_right=correct_dict,
-                total_samples=num_samples_dict
+                total_samples=num_samples_dict,
             )
 
         # turn on eval mode
@@ -185,12 +194,12 @@ class Trainer:
                 total = len(loader.dataset)
                 class_correct = self.do_eval(loader)
                 class_acc = float(class_correct) / total
-                self.logger.log_test(phase, {'class': class_acc})
+                self.logger.log_test(phase, {"class": class_acc})
                 self.results[phase][self.current_epoch] = class_acc
 
             # save from best model
-            if self.results['test'][self.current_epoch] >= self.best_acc:
-                self.best_acc = self.results['test'][self.current_epoch]
+            if self.results["test"][self.current_epoch] >= self.best_acc:
+                self.best_acc = self.results["test"][self.current_epoch]
                 self.best_epoch = self.current_epoch + 1
                 self.logger.save_best_model(self.encoder, self.classifier, self.best_acc)
 
@@ -204,7 +213,6 @@ class Trainer:
             scores = self.classifier(features)
             correct += calculate_correct(scores, labels)
         return correct
-
 
     def do_training(self):
         self.logger = Logger(self.args, self.config, update_frequency=30)
@@ -227,8 +235,8 @@ class Trainer:
             self.logger.finish_epoch()
 
         # save from best model
-        val_res = self.results['val']
-        test_res = self.results['test']
+        val_res = self.results["val"]
+        test_res = self.results["test"]
         self.logger.save_best_acc(val_res, test_res, self.best_acc, self.best_epoch - 1)
 
         return self.logger

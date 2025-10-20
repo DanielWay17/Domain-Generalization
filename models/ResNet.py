@@ -7,7 +7,6 @@ import torch.nn.functional as F
 import numpy as np
 import torchvision.models as models
 
-# Compatibility for different torchvision versions
 try:
     from torchvision.models.resnet import model_urls
 except ImportError:

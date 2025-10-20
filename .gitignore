@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# TensorFlow/PyTorch
+*.ckpt
+*.pth
+*.pt
+checkpoints/
+logs/
+runs/
+tensorboard/
+
+# Data
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.bmp
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+
+# Outputs
+output/
+outputs/
+results/
+*.log
+
+# Pre-commit
+.pre-commit-config.yaml.bak

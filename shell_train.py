@@ -16,7 +16,7 @@ source = ["photo", "cartoon", "art_painting", "sketch"]
 target = args.domain
 source.remove(target)
 
-input_dir = "path/to/train/files"
+input_dir = "/kaggle/working/Domain-Generalization/data/datalists"  # update this path to your datalist folder
 output_dir = "outputs"
 
 config = "PACS/ResNet50"
