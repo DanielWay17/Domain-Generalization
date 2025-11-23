@@ -105,10 +105,11 @@ class GANLossHelper:
             only_inputs=True,
         )[0]
 
-        # Compute gradient penalty: ||∇D(r̂)||²
+        # Compute gradient penalty: (||∇D(r̂)|| - 1)²
+        # Enforce soft Lipschitz constraint by penalizing deviations from 1
         gradients = gradients.view(batch_size, -1)
         grad_norm = gradients.norm(2, dim=1)
-        grad_penalty = self.lambda_gp * (grad_norm**2).mean()
+        grad_penalty = self.lambda_gp * ((grad_norm - 1) ** 2).mean()
 
         loss = wasserstein + grad_penalty
 

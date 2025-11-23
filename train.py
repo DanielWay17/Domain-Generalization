@@ -192,6 +192,20 @@ class Trainer:
             total_loss = (
                 0.5 * loss_cls_sup + 0.5 * loss_cls_inf + const_weight * loss_fac
             )
+
+            # Add GAN/Lid loss for encoder if GAN is enabled
+            if self.gan_enabled:
+                # Compute normal loss on encoder features (forces Gaussian distribution)
+                from gan import normal_loss
+
+                encoder_normal_loss = normal_loss(
+                    features, mu0=self.config["gan"]["mu0"]
+                )
+                # Weight the encoder normal loss
+                encoder_lid_weight = self.config["gan"].get("encoder_lid_weight", 0.1)
+                total_loss = total_loss + encoder_lid_weight * encoder_normal_loss
+                loss_dict["encoder_normal"] = encoder_normal_loss.item()
+
             loss_dict["total"] = total_loss.item()
 
             # backward
@@ -226,6 +240,11 @@ class Trainer:
 
                     d_loss.backward()
                     self.discriminator_optim.step()
+
+                    # WGAN weight clipping for Lipschitz constraint
+                    if self.config["gan"]["type"] == "wgan":
+                        for p in self.discriminator.parameters():
+                            p.data.clamp_(-0.01, 0.01)
 
                     # Log discriminator loss (only last step)
                     if d_step == self.config["gan"]["critic_steps"] - 1:

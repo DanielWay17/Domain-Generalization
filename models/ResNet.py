@@ -3,17 +3,13 @@ from torch import nn
 from torch.utils import model_zoo
 from torchvision.models.resnet import BasicBlock, Bottleneck
 
-try:
-    from torchvision.models.resnet import model_urls
-except ImportError:
-    # For torchvision >= 0.13, model_urls is deprecated
-    model_urls = {
-        "resnet18": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
-        "resnet34": "https://download.pytorch.org/models/resnet34-b627a593.pth",
-        "resnet50": "https://download.pytorch.org/models/resnet50-0676ba61.pth",
-        "resnet101": "https://download.pytorch.org/models/resnet101-63fe2227.pth",
-        "resnet152": "https://download.pytorch.org/models/resnet152-394f9c45.pth",
-    }
+model_urls = {
+    "resnet18": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
+    "resnet34": "https://download.pytorch.org/models/resnet34-b627a593.pth",
+    "resnet50": "https://download.pytorch.org/models/resnet50-0676ba61.pth",
+    "resnet101": "https://download.pytorch.org/models/resnet101-63fe2227.pth",
+    "resnet152": "https://download.pytorch.org/models/resnet152-394f9c45.pth",
+}
 
 
 class ResNet(nn.Module):
@@ -106,7 +102,9 @@ def resnet101(pretrained=True, **kwargs):
 def resnet152(pretrained=True, **kwargs):
     model = ResNet(Bottleneck, [3, 8, 36, 3], **kwargs)
     if pretrained:
-        model.load_state_dict(model_zoo.load_url(model_urls["resnet152"]))
+        model.load_state_dict(
+            model_zoo.load_state_dict_from_url(model_urls["resnet152"])
+        )
     return model
 
 

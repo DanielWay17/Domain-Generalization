@@ -66,11 +66,12 @@ config["networks"] = networks
 # GAN training configuration
 gan_config = {
     "enabled": True,
-    "type": "wgan",  # Options: 'vanilla', 'wgan', 'wgan_gp'
+    "type": "wgan_gp",  # Options: 'vanilla', 'wgan', 'wgan_gp'
     "beta_normal": 1.0,  # Weight for Normal loss in lid loss
     "lambda_gp": 10.0,  # Gradient penalty coefficient for WGAN-GP
     "mu0": 0.0,  # Target mean for Normal loss
     "critic_steps": 5,  # Number of discriminator updates per generator update
+    "encoder_lid_weight": 0.1,  # Weight for encoder normal loss in total loss
 }
 config["gan"] = gan_config
 
