@@ -1,8 +1,7 @@
-from torchvision import transforms
-import random
-import torch
-import numpy as np
 from math import sqrt
+
+import numpy as np
+from torchvision import transforms
 
 
 def dataset_info(filepath):
@@ -29,13 +28,26 @@ def get_img_transform(train=False, image_size=224, crop=False, jitter=0):
             img_transform = [transforms.Resize((image_size, image_size))]
         if jitter > 0:
             img_transform.append(
-                transforms.ColorJitter(brightness=jitter, contrast=jitter, saturation=jitter, hue=min(0.5, jitter))
+                transforms.ColorJitter(
+                    brightness=jitter,
+                    contrast=jitter,
+                    saturation=jitter,
+                    hue=min(0.5, jitter),
+                )
             )
-        img_transform += [transforms.RandomHorizontalFlip(), transforms.ToTensor(), transforms.Normalize(mean, std)]
+        img_transform += [
+            transforms.RandomHorizontalFlip(),
+            transforms.ToTensor(),
+            transforms.Normalize(mean, std),
+        ]
         img_transform = transforms.Compose(img_transform)
     else:
         img_transform = transforms.Compose(
-            [transforms.Resize((image_size, image_size)), transforms.ToTensor(), transforms.Normalize(mean, std)]
+            [
+                transforms.Resize((image_size, image_size)),
+                transforms.ToTensor(),
+                transforms.Normalize(mean, std),
+            ]
         )
     return img_transform
 
@@ -47,7 +59,12 @@ def get_pre_transform(image_size=224, crop=False, jitter=0):
         img_transform = [transforms.Resize((image_size, image_size))]
     if jitter > 0:
         img_transform.append(
-            transforms.ColorJitter(brightness=jitter, contrast=jitter, saturation=jitter, hue=min(0.5, jitter))
+            transforms.ColorJitter(
+                brightness=jitter,
+                contrast=jitter,
+                saturation=jitter,
+                hue=min(0.5, jitter),
+            )
         )
     img_transform += [transforms.RandomHorizontalFlip(), lambda x: np.asarray(x)]
     img_transform = transforms.Compose(img_transform)
@@ -55,13 +72,21 @@ def get_pre_transform(image_size=224, crop=False, jitter=0):
 
 
 def get_post_transform(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]):
-    img_transform = transforms.Compose([transforms.ToTensor(), transforms.Normalize(mean, std)])
+    img_transform = transforms.Compose(
+        [transforms.ToTensor(), transforms.Normalize(mean, std)]
+    )
     return img_transform
 
 
-def get_digit_transform(image_size=224, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]):
+def get_digit_transform(
+    image_size=224, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]
+):
     img_transform = transforms.Compose(
-        [transforms.Resize((image_size, image_size)), transforms.ToTensor(), transforms.Normalize(mean, std)]
+        [
+            transforms.Resize((image_size, image_size)),
+            transforms.ToTensor(),
+            transforms.Normalize(mean, std),
+        ]
     )
     return img_transform
 

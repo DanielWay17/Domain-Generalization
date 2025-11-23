@@ -1,12 +1,10 @@
-from torch.utils.data import Dataset
-from torchvision import transforms
-from PIL import Image, ImageFilter
-from data.data_utils import *
-import random
-import cv2
 import os
-import torch
-import torch.nn.functional as F
+import random
+
+from PIL import Image
+from torch.utils.data import Dataset
+
+from data.data_utils import *
 
 
 class DGDataset(Dataset):
@@ -30,8 +28,9 @@ class DGDataset(Dataset):
 
 
 class FourierDGDataset(Dataset):
-    def __init__(self, args, names, labels, transformer=None, from_domain=None, alpha=1.0):
-
+    def __init__(
+        self, args, names, labels, transformer=None, from_domain=None, alpha=1.0
+    ):
         self.args = args
         self.names = names
         self.labels = labels
@@ -89,7 +88,9 @@ class FourierDGDataset(Dataset):
         return self.transformer(img_sampled), label_sampled, domain_idx
 
 
-def get_dataset(args, path, train=False, image_size=224, crop=False, jitter=0, config=None):
+def get_dataset(
+    args, path, train=False, image_size=224, crop=False, jitter=0, config=None
+):
     names, labels = dataset_info(path)
     if config:
         image_size = config["image_size"]
@@ -99,7 +100,16 @@ def get_dataset(args, path, train=False, image_size=224, crop=False, jitter=0, c
     return DGDataset(args, names, labels, img_transform)
 
 
-def get_fourier_dataset(args, path, image_size=224, crop=False, jitter=0, from_domain="all", alpha=1.0, config=None):
+def get_fourier_dataset(
+    args,
+    path,
+    image_size=224,
+    crop=False,
+    jitter=0,
+    from_domain="all",
+    alpha=1.0,
+    config=None,
+):
     assert isinstance(path, list)
     names = []
     labels = []

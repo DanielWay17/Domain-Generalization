@@ -1,11 +1,7 @@
-import os
-import torch
+import torch.nn.functional as F
 from torch import nn
 from torch.utils import model_zoo
 from torchvision.models.resnet import BasicBlock, Bottleneck
-import torch.nn.functional as F
-import numpy as np
-import torchvision.models as models
 
 try:
     from torchvision.models.resnet import model_urls

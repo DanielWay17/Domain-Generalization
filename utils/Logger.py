@@ -1,9 +1,10 @@
-import os
-from time import time, localtime, strftime
-from .tf_logger import TFLogger
-import torch
 import json
+import os
+from time import localtime, strftime, time
 
+import torch
+
+from .tf_logger import TFLogger
 
 default_output_dir = "/DG/running_log/PACS"
 
@@ -51,22 +52,41 @@ class Logger:
             self.epoch_stats[k] = past + v
             sample_num = self.total.get(k, 0.0)
             self.total[k] = sample_num + total_samples[k]
-        acc_string = ", ".join(["%s : %.2f" % (k, 100 * (v / total_samples[k])) for k, v in samples_right.items()])
+        acc_string = ", ".join(
+            [
+                "%s : %.2f" % (k, 100 * (v / total_samples[k]))
+                for k, v in samples_right.items()
+            ]
+        )
 
         if it % self.update_f == 0:
             print(
                 "[%d/%d iteration of epoch %d/%d] \n {loss} %s \n {acc} %s"
-                % (it + 1, iters, self.current_epoch, self.max_epochs, loss_string, acc_string)
+                % (
+                    it + 1,
+                    iters,
+                    self.current_epoch,
+                    self.max_epochs,
+                    loss_string,
+                    acc_string,
+                )
             )
             # update tf log
             if self.tf_logger:
                 for k, v in losses.items():
-                    self.tf_logger.scalar_summary("train_step/loss_%s" % k, v, self.current_iter)
+                    self.tf_logger.scalar_summary(
+                        "train_step/loss_%s" % k, v, self.current_iter
+                    )
 
         if (it + 1) % iters == 0:
-            epoch_loss_string = ", ".join(["%s : %.3f" % (k, v / iters) for k, v in self.epoch_loss.items()])
+            epoch_loss_string = ", ".join(
+                ["%s : %.3f" % (k, v / iters) for k, v in self.epoch_loss.items()]
+            )
             epoch_acc_string = ", ".join(
-                ["%s : %.2f" % (k, 100 * (v / self.total[k])) for k, v in self.epoch_stats.items()]
+                [
+                    "%s : %.2f" % (k, 100 * (v / self.total[k]))
+                    for k, v in self.epoch_stats.items()
+                ]
             )
             print("-" * 30)
             print("<Losses on train> " + epoch_loss_string)
@@ -74,9 +94,13 @@ class Logger:
             print("Train epoch time: %.3f" % (time() - self.last_update))
             if self.tf_logger:
                 for k, v in self.epoch_loss.items():
-                    self.tf_logger.scalar_summary("train_epoch/loss_%s" % k, v / iters, self.current_epoch)
+                    self.tf_logger.scalar_summary(
+                        "train_epoch/loss_%s" % k, v / iters, self.current_epoch
+                    )
                 for k, v in self.epoch_stats.items():
-                    self.tf_logger.scalar_summary("train_epoch/acc_%s" % k, v / self.total[k], self.current_epoch)
+                    self.tf_logger.scalar_summary(
+                        "train_epoch/acc_%s" % k, v / self.total[k], self.current_epoch
+                    )
 
     def _clean_epoch_stats(self):
         self.epoch_stats = {}
@@ -85,22 +109,37 @@ class Logger:
 
     def log_test(self, phase, accuracies):
         print("-" * 30)
-        print("<Accuracies on %s> " % phase + ", ".join(["%s : %.2f" % (k, v * 100) for k, v in accuracies.items()]))
+        print(
+            "<Accuracies on %s> " % phase
+            + ", ".join(["%s : %.2f" % (k, v * 100) for k, v in accuracies.items()])
+        )
         if self.tf_logger:
             for k, v in accuracies.items():
-                self.tf_logger.scalar_summary("%s/acc_%s" % (phase, k), v, self.current_epoch)
+                self.tf_logger.scalar_summary(
+                    "%s/acc_%s" % (phase, k), v, self.current_epoch
+                )
 
     def finish_epoch(self):
         print("-" * 30)
         print("Total epoch time: %.3f" % (time() - self.last_update))
 
-    def save_best_acc(self, val_res=None, test_res=None, val_best=None, idx_val_best=None, name="best_acc.json"):
+    def save_best_acc(
+        self,
+        val_res=None,
+        test_res=None,
+        val_best=None,
+        idx_val_best=None,
+        name="best_acc.json",
+    ):
         # idx_val_best = val_res.argmax()
         idx_test_best = test_res.argmax()
         print()
         print("*" * 30)
         # print("Best val %g, corresponding test %g - best test: %g" % (val_res.max(), test_res[idx_val_best], test_res.max()))
-        print("Best val %g, corresponding test %g - best test: %g" % (val_best, test_res[idx_val_best], test_res.max()))
+        print(
+            "Best val %g, corresponding test %g - best test: %g"
+            % (val_best, test_res[idx_val_best], test_res.max())
+        )
         best_acc_dict = {
             # 'epoch_val_best': idx_val_best.item() + 1,
             "epoch_val_best": idx_val_best + 1,
@@ -113,7 +152,9 @@ class Logger:
         with open(os.path.join(self.log_path, name), "w", encoding="utf-8") as file:
             json.dump(best_acc_dict, file, indent=4)
 
-    def save_last_acc(self, val_acc, val_test_acc, test_acc_list, epoch, name="last_acc.json"):
+    def save_last_acc(
+        self, val_acc, val_test_acc, test_acc_list, epoch, name="last_acc.json"
+    ):
         idx_test_best = test_acc_list.argmax()
         best_acc_dict = {
             "epoch_val_last": epoch + 1,
@@ -138,11 +179,15 @@ class Logger:
 
     def save_args(self):
         args_dict = vars(self.args)
-        with open(os.path.join(self.log_path, "args.json"), "w", encoding="utf-8") as file:
+        with open(
+            os.path.join(self.log_path, "args.json"), "w", encoding="utf-8"
+        ) as file:
             json.dump(args_dict, file, indent=4)
 
     def save_config(self):
-        with open(os.path.join(self.log_path, "config.json"), "w", encoding="utf-8") as file:
+        with open(
+            os.path.join(self.log_path, "config.json"), "w", encoding="utf-8"
+        ) as file:
             json.dump(self.config, file, indent=4)
 
     @staticmethod

@@ -13,20 +13,30 @@ def get_optim_and_scheduler(network, optimizer_config):
             lr=optimizer_config["lr"],
         )
     elif optimizer_config["optim_type"] == "adam":
-        optimizer = optim.Adam(params, weight_decay=optimizer_config["weight_decay"], lr=optimizer_config["lr"])
+        optimizer = optim.Adam(
+            params,
+            weight_decay=optimizer_config["weight_decay"],
+            lr=optimizer_config["lr"],
+        )
     else:
         raise ValueError("Optimizer not implemented")
 
     if optimizer_config["sched_type"] == "step":
         scheduler = optim.lr_scheduler.StepLR(
-            optimizer, step_size=optimizer_config["lr_decay_step"], gamma=optimizer_config["lr_decay_rate"]
+            optimizer,
+            step_size=optimizer_config["lr_decay_step"],
+            gamma=optimizer_config["lr_decay_rate"],
         )
     elif optimizer_config["sched_type"] == "multistep":
         scheduler = optim.lr_scheduler.MultiStepLR(
-            optimizer, milestones=optimizer_config["lr_decay_step"], gamma=optimizer_config["lr_decay_rate"]
+            optimizer,
+            milestones=optimizer_config["lr_decay_step"],
+            gamma=optimizer_config["lr_decay_rate"],
         )
     elif optimizer_config["sched_type"] == "exp":
-        scheduler = optim.lr_scheduler.ExponentialLR(optimizer, gamma=optimizer_config["lr_decay_rate"])
+        scheduler = optim.lr_scheduler.ExponentialLR(
+            optimizer, gamma=optimizer_config["lr_decay_rate"]
+        )
     else:
         raise ValueError("Scheduler not implemented")
 

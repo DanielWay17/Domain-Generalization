@@ -44,7 +44,35 @@ networks["encoder"] = encoder
 classifier = {"name": "base", "in_dim": 512, "num_classes": num_classes}
 networks["classifier"] = classifier
 
+# GAN networks
+generator = {
+    "name": "base",
+    "noise_dim": 100,
+    "feature_dim": 512,  # Should match encoder output dimension
+    "hidden_dims": [256, 512],
+}
+networks["generator"] = generator
+
+discriminator = {
+    "name": "base",
+    "feature_dim": 512,
+    "hidden_dims": [512, 256],
+    "gan_type": "vanilla",  # Options: 'vanilla', 'wgan', 'wgan_gp'
+}
+networks["discriminator"] = discriminator
+
 config["networks"] = networks
+
+# GAN training configuration
+gan_config = {
+    "enabled": True,
+    "type": "wgan",  # Options: 'vanilla', 'wgan', 'wgan_gp'
+    "beta_normal": 1.0,  # Weight for Normal loss in lid loss
+    "lambda_gp": 10.0,  # Gradient penalty coefficient for WGAN-GP
+    "mu0": 0.0,  # Target mean for Normal loss
+    "critic_steps": 5,  # Number of discriminator updates per generator update
+}
+config["gan"] = gan_config
 
 
 # optimizer configs
@@ -73,5 +101,24 @@ classifier_optimizer = {
     "lr_decay_rate": lr_decay_rate,
 }
 optimizer["classifier_optimizer"] = classifier_optimizer
+
+# GAN optimizers (used when GAN is enabled)
+generator_optimizer = {
+    "optim_type": "adam",
+    "lr": 0.0002,
+    "betas": (0.5, 0.999),
+    "weight_decay": 0.0,
+    "sched_type": "constant",
+}
+optimizer["generator_optimizer"] = generator_optimizer
+
+discriminator_optimizer = {
+    "optim_type": "adam",
+    "lr": 0.0002,
+    "betas": (0.5, 0.999),
+    "weight_decay": 0.0,
+    "sched_type": "constant",
+}
+optimizer["discriminator_optimizer"] = discriminator_optimizer
 
 config["optimizer"] = optimizer

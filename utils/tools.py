@@ -1,7 +1,6 @@
+import numpy as np
 import torch
 from torchvision.utils import save_image
-import numpy as np
-import torch.nn.functional as F
 
 
 def denorm(tensor, device, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]):
@@ -12,7 +11,12 @@ def denorm(tensor, device, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]
 
 
 def save_image_from_tensor_batch(
-    batch, column, path, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225], device="cpu"
+    batch,
+    column,
+    path,
+    mean=[0.485, 0.456, 0.406],
+    std=[0.229, 0.224, 0.225],
+    device="cpu",
 ):
     batch = denorm(batch, device, mean, std)
     save_image(batch, path, nrow=column)

@@ -1,36 +1,11 @@
 repos:
-- repo: https://github.com/pycqa/isort
-  rev: 5.12.0
-  hooks:
-    - id: isort
-      args: [ "--profile", "black" ]
-
-- repo: https://github.com/psf/black
-  rev: 23.3.0
-  hooks:
-    - id: black
-
--   repo: https://github.com/pycqa/flake8.git
-    rev: 7.0.0
+  - repo: https://github.com/psf/black
+    rev: 24.10.0
     hooks:
-    - id: flake8
-      exclude: ^tests
-      args: [
-          '--max-line-length', '88',
-          '--extend-ignore', 'E203, E231, E241, E266, E501, E702, W291, W605, W503',
-          '--max-complexity', '18',
-          '--select', 'B,C,E,F,W,T4,B9'
-      ]
--   repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.4.0
+      - id: black
+
+  - repo: https://github.com/pycqa/isort
+    rev: 5.12.0
     hooks:
-      - id: debug-statements
-        name: Detect accidentally committed debug statements
-      - id: check-builtin-literals
-        name: Require literal syntax when initializing Python builtin types
-      - id: detect-private-key
-        name: Detect if private key is added to the repository
-      - id: mixed-line-ending
-        name: Detect if mixed line ending is used (\r vs. \r\n)
-      - id: trailing-whitespace
-        name: Remove trailing whitespace at end of line
+      - id: isort
+        args: ["--profile", "black"]

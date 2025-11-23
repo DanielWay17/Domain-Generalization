@@ -39,7 +39,7 @@ tensorboard/
 # Data
 *.jpg
 *.jpeg
-*.png
+# *.png
 *.gif
 *.bmp
 *.npy
@@ -48,6 +48,7 @@ tensorboard/
 *.hdf5
 *.pkl
 *.pickle
+*.pdf
 
 # Outputs
 output/
@@ -57,3 +58,10 @@ results/
 
 # Pre-commit
 .pre-commit-config.yaml.bak
+
+# .github
+.github/
+
+# Copilot
+.copilot/
+.copilot-*/

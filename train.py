@@ -1,20 +1,17 @@
 import argparse
 import ast
-from collections import deque
-import numpy as np
+import warnings
 
 import torch
 from torch import nn
-import torch.nn.functional as F
 
+from data import *
+from gan import GANLossHelper, lid_loss
+from models.classifier import Masker
 from models.model_factory import *
 from optimizer.optimizer_helper import get_optim_and_scheduler
-from data import *
 from utils.Logger import Logger
 from utils.tools import *
-from models.classifier import Masker
-
-import warnings
 
 warnings.filterwarnings("ignore")
 from warnings import simplefilter
@@ -24,13 +21,22 @@ simplefilter(action="ignore", category=FutureWarning)
 
 def get_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", choices=available_datasets, help="Source", nargs="+")
+    parser.add_argument(
+        "--source", choices=available_datasets, help="Source", nargs="+"
+    )
     parser.add_argument("--target", choices=available_datasets, help="Target")
-    parser.add_argument("--input_dir", default=None, help="The directory of dataset lists")
-    parser.add_argument("--output_dir", default=None, help="The directory to save logs and models")
+    parser.add_argument(
+        "--input_dir", default=None, help="The directory of dataset lists"
+    )
+    parser.add_argument(
+        "--output_dir", default=None, help="The directory to save logs and models"
+    )
     parser.add_argument("--config", default=None, help="Experiment configs")
     parser.add_argument(
-        "--tf_logger", type=ast.literal_eval, default=True, help="If true will save tensorboard compatible logs"
+        "--tf_logger",
+        type=ast.literal_eval,
+        default=True,
+        help="If true will save tensorboard compatible logs",
     )
     args = parser.parse_args()
     config_file = "config." + args.config.replace("/", ".")
@@ -48,11 +54,33 @@ class Trainer:
         self.global_step = 0
 
         # networks
-        self.encoder = get_encoder_from_config(self.config["networks"]["encoder"]).to(device)
-        self.classifier = get_classifier_from_config(self.config["networks"]["classifier"]).to(device)
-        self.classifier_ad = get_classifier_from_config(self.config["networks"]["classifier"]).to(device)
+        self.encoder = get_encoder_from_config(self.config["networks"]["encoder"]).to(
+            device
+        )
+        self.classifier = get_classifier_from_config(
+            self.config["networks"]["classifier"]
+        ).to(device)
+        self.classifier_ad = get_classifier_from_config(
+            self.config["networks"]["classifier"]
+        ).to(device)
         dim = self.config["networks"]["classifier"]["in_dim"]
-        self.masker = Masker(in_dim=dim, num_classes=dim, middle=4 * dim, k=self.config["k"]).to(device)
+        self.masker = Masker(
+            in_dim=dim, num_classes=dim, middle=4 * dim, k=self.config["k"]
+        ).to(device)
+
+        # GAN components (optional)
+        self.gan_enabled = self.config.get("gan", {}).get("enabled", False)
+        if self.gan_enabled:
+            self.generator = get_generator_from_config(
+                self.config["networks"]["generator"]
+            ).to(device)
+            self.discriminator = get_discriminator_from_config(
+                self.config["networks"]["discriminator"]
+            ).to(device)
+            self.gan_loss_helper = GANLossHelper(
+                gan_type=self.config["gan"]["type"],
+                lambda_gp=self.config["gan"]["lambda_gp"],
+            )
 
         # optimizers
         self.encoder_optim, self.encoder_sched = get_optim_and_scheduler(
@@ -68,8 +96,23 @@ class Trainer:
             self.masker, self.config["optimizer"]["classifier_optimizer"]
         )
 
+        # GAN optimizers (if GAN is enabled)
+        if self.gan_enabled:
+            self.generator_optim, self.generator_sched = get_optim_and_scheduler(
+                self.generator, self.config["optimizer"]["generator_optimizer"]
+            )
+            (
+                self.discriminator_optim,
+                self.discriminator_sched,
+            ) = get_optim_and_scheduler(
+                self.discriminator,
+                self.config["optimizer"]["discriminator_optimizer"],
+            )
+
         # dataloaders
-        self.train_loader = get_fourier_train_dataloader(args=self.args, config=self.config)
+        self.train_loader = get_fourier_train_dataloader(
+            args=self.args, config=self.config
+        )
         self.val_loader = get_val_dataloader(args=self.args, config=self.config)
         self.test_loader = get_test_loader(args=self.args, config=self.config)
         self.eval_loader = {"val": self.val_loader, "test": self.test_loader}
@@ -82,9 +125,11 @@ class Trainer:
         self.classifier.train()
         self.classifier_ad.train()
         self.masker.train()
+        if self.gan_enabled:
+            self.generator.train()
+            self.discriminator.train()
 
         for it, (batch, label, domain) in enumerate(self.train_loader):
-
             # preprocessing
             batch = torch.cat(batch, dim=0).to(self.device)
             labels = torch.cat(label, dim=0).to(self.device)
@@ -144,7 +189,9 @@ class Trainer:
             )
 
             # calculate total loss
-            total_loss = 0.5 * loss_cls_sup + 0.5 * loss_cls_inf + const_weight * loss_fac
+            total_loss = (
+                0.5 * loss_cls_sup + 0.5 * loss_cls_inf + const_weight * loss_fac
+            )
             loss_dict["total"] = total_loss.item()
 
             # backward
@@ -154,6 +201,67 @@ class Trainer:
             self.encoder_optim.step()
             self.classifier_optim.step()
             self.classifier_ad_optim.step()
+
+            ## ---------------------------------- GAN training ------------------------------
+            if self.gan_enabled:
+                # Extract causal factors as "real" samples for discriminator
+                # These are features after causal separation (Fourier transform intervention)
+                features_detached = features.detach()
+                real_causal_factors = features_detached  # r = g(x)
+
+                # Train Discriminator/Critic for multiple steps
+                for d_step in range(self.config["gan"]["critic_steps"]):
+                    self.discriminator_optim.zero_grad()
+
+                    # Sample noise and generate fake causal factors
+                    z = self.generator.sample_noise(
+                        batch_size=real_causal_factors.size(0), device=self.device
+                    )
+                    fake_causal_factors = self.generator(z)
+
+                    # Compute discriminator loss
+                    d_loss, d_components = self.gan_loss_helper.discriminator_loss(
+                        self.discriminator, real_causal_factors, fake_causal_factors
+                    )
+
+                    d_loss.backward()
+                    self.discriminator_optim.step()
+
+                    # Log discriminator loss (only last step)
+                    if d_step == self.config["gan"]["critic_steps"] - 1:
+                        loss_dict["D_loss"] = d_loss.item()
+                        for k, v in d_components.items():
+                            loss_dict[f"D_{k}"] = v
+
+                # Train Generator
+                self.generator_optim.zero_grad()
+
+                # Generate fake causal factors
+                z = self.generator.sample_noise(
+                    batch_size=real_causal_factors.size(0), device=self.device
+                )
+                fake_causal_factors = self.generator(z)
+
+                # Compute generator GAN loss
+                D_fake = self.discriminator(fake_causal_factors)
+                g_gan_loss = self.gan_loss_helper.generator_loss(D_fake)
+
+                # Compute lid loss (GAN + Normal)
+                g_lid_loss, lid_components = lid_loss(
+                    g_gan_loss,
+                    fake_causal_factors,
+                    beta=self.config["gan"]["beta_normal"],
+                    mu0=self.config["gan"]["mu0"],
+                )
+
+                g_lid_loss.backward()
+                self.generator_optim.step()
+
+                # Log generator and lid losses
+                loss_dict["G_loss"] = g_gan_loss.item()
+                loss_dict["L_lid"] = g_lid_loss.item()
+                for k, v in lid_components.items():
+                    loss_dict[k] = v
 
             ## ---------------------------------- step2: update masker------------------------------
             self.masker_optim.zero_grad()
@@ -187,6 +295,9 @@ class Trainer:
         self.classifier.eval()
         self.masker.eval()
         self.classifier_ad.eval()
+        if self.gan_enabled:
+            self.generator.eval()
+            self.discriminator.eval()
 
         # evaluation
         with torch.no_grad():
@@ -201,12 +312,18 @@ class Trainer:
             if self.results["test"][self.current_epoch] >= self.best_acc:
                 self.best_acc = self.results["test"][self.current_epoch]
                 self.best_epoch = self.current_epoch + 1
-                self.logger.save_best_model(self.encoder, self.classifier, self.best_acc)
+                self.logger.save_best_model(
+                    self.encoder, self.classifier, self.best_acc
+                )
 
     def do_eval(self, loader):
         correct = 0
         for it, (batch, domain) in enumerate(loader):
-            data, labels, domains = batch[0].to(self.device), batch[1].to(self.device), domain.to(self.device)
+            data, labels, domains = (
+                batch[0].to(self.device),
+                batch[1].to(self.device),
+                domain.to(self.device),
+            )
             if self.args.target in pacs_dataset:
                 labels -= 1
             features = self.encoder(data)
@@ -219,18 +336,25 @@ class Trainer:
         self.logger.save_config()
 
         self.epochs = self.config["epoch"]
-        self.results = {"val": torch.zeros(self.epochs), "test": torch.zeros(self.epochs)}
+        self.results = {
+            "val": torch.zeros(self.epochs),
+            "test": torch.zeros(self.epochs),
+        }
 
         self.best_acc = 0
         self.best_epoch = 0
 
         for self.current_epoch in range(self.epochs):
-
             # step schedulers
             self.encoder_sched.step()
             self.classifier_sched.step()
+            if self.gan_enabled:
+                self.generator_sched.step()
+                self.discriminator_sched.step()
 
-            self.logger.new_epoch([group["lr"] for group in self.encoder_optim.param_groups])
+            self.logger.new_epoch(
+                [group["lr"] for group in self.encoder_optim.param_groups]
+            )
             self._do_epoch()
             self.logger.finish_epoch()
 
