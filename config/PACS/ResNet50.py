@@ -110,7 +110,7 @@ generator_optimizer = {
     "lr": 0.0002,
     "betas": (0.5, 0.999),
     "weight_decay": 0.0,
-    "sched_type": "none",
+    "sched_type": "constant",
 }
 optimizer["generator_optimizer"] = generator_optimizer
 
@@ -119,7 +119,7 @@ discriminator_optimizer = {
     "lr": 0.0002,
     "betas": (0.5, 0.999),
     "weight_decay": 0.0,
-    "sched_type": "none",
+    "sched_type": "constant",
 }
 optimizer["discriminator_optimizer"] = discriminator_optimizer
 
