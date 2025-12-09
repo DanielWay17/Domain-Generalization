@@ -17,6 +17,7 @@ def get_optim_and_scheduler(network, optimizer_config):
             params,
             weight_decay=optimizer_config["weight_decay"],
             lr=optimizer_config["lr"],
+            betas=optimizer_config.get("betas", (0.9, 0.999)),
         )
     else:
         raise ValueError("Optimizer not implemented")
@@ -37,6 +38,8 @@ def get_optim_and_scheduler(network, optimizer_config):
         scheduler = optim.lr_scheduler.ExponentialLR(
             optimizer, gamma=optimizer_config["lr_decay_rate"]
         )
+    elif optimizer_config["sched_type"] == "constant":
+        scheduler = optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lambda epoch: 1.0)
     else:
         raise ValueError("Scheduler not implemented")
 
