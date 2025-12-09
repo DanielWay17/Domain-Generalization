@@ -68,7 +68,7 @@ class Trainer:
             in_dim=dim, num_classes=dim, middle=4 * dim, k=self.config["k"]
         ).to(device)
 
-        # GAN components (optional)
+        # GAN components
         self.gan_enabled = self.config.get("gan", {}).get("enabled", False)
         if self.gan_enabled:
             self.generator = get_generator_from_config(

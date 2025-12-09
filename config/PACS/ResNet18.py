@@ -66,7 +66,7 @@ config["networks"] = networks
 # GAN training configuration
 gan_config = {
     "enabled": True,
-    "type": "wgan_gp",  # Options: 'vanilla', 'wgan', 'wgan_gp'
+    "type": "wgan",  # Options: 'vanilla', 'wgan', 'wgan_gp'
     "beta_normal": 1.0,  # Weight for Normal loss in lid loss
     "lambda_gp": 10.0,  # Gradient penalty coefficient for WGAN-GP
     "mu0": 0.0,  # Target mean for Normal loss
@@ -103,7 +103,7 @@ classifier_optimizer = {
 }
 optimizer["classifier_optimizer"] = classifier_optimizer
 
-# GAN optimizers (used when GAN is enabled)
+# GAN optimizers
 generator_optimizer = {
     "optim_type": "adam",
     "lr": 0.0002,
