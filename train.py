@@ -10,7 +10,7 @@ from gan import GANLossHelper, lid_loss
 from models.classifier import Masker
 from models.model_factory import *
 from optimizer.optimizer_helper import get_optim_and_scheduler
-from utils.Logger import Logger
+from utils.mlflow_logger import MLFlowLogger
 from utils.tools import *
 
 warnings.filterwarnings("ignore")
@@ -33,10 +33,10 @@ def get_args():
     )
     parser.add_argument("--config", default=None, help="Experiment configs")
     parser.add_argument(
-        "--tf_logger",
-        type=ast.literal_eval,
-        default=True,
-        help="If true will save tensorboard compatible logs",
+        "--author",
+        type=str,
+        default="unknown",
+        help="Author name for MLFlow tracking (collaborative)",
     )
     args = parser.parse_args()
     config_file = "config." + args.config.replace("/", ".")
@@ -351,7 +351,7 @@ class Trainer:
         return correct
 
     def do_training(self):
-        self.logger = Logger(self.args, self.config, update_frequency=30)
+        self.logger = MLFlowLogger(self.args, self.config, update_frequency=30)
         self.logger.save_config()
 
         self.epochs = self.config["epoch"]
@@ -381,6 +381,9 @@ class Trainer:
         val_res = self.results["val"]
         test_res = self.results["test"]
         self.logger.save_best_acc(val_res, test_res, self.best_acc, self.best_epoch - 1)
+
+        # End MLFlow run
+        self.logger.finish()
 
         return self.logger
 
