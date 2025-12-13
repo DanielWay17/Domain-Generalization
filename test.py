@@ -7,7 +7,7 @@ import torch
 
 from data import *
 from models.model_factory import *
-from utils.Logger import Logger
+from utils.mlflow_logger import MLFlowLogger
 from utils.tools import *
 
 warnings.filterwarnings("ignore")
@@ -36,6 +36,12 @@ def get_args():
         help="If true will save tensorboard compatible logs",
     )
     parser.add_argument("--ckpt", default=None, help="The directory to models")
+    parser.add_argument(
+        "--author",
+        type=str,
+        default="unknown",
+        help="Author name for MLFlow tracking",
+    )
 
     args = parser.parse_args()
     config_file = "config." + args.config.replace("/", ".")
@@ -80,7 +86,7 @@ class Evaluator:
         return correct
 
     def do_testing(self):
-        self.logger = Logger(self.args, self.config, update_frequency=30)
+        self.logger = MLFlowLogger(self.args, self.config, update_frequency=30)
 
         self.encoder.eval()
         self.classifier.eval()
@@ -97,8 +103,10 @@ class Evaluator:
             total = len(dataset)
             class_correct = self.do_eval(self.test_loader)
             class_acc = float(class_correct) / total
-            self.logger.log_test("Test accuracy", {"class": class_acc})
-            self.logger.log_test("Test accuracy", {"class": class_acc})
+            self.logger.log_test("test", {"class": class_acc})
+
+        # End MLFlow run
+        self.logger.finish()
 
 
 def main():

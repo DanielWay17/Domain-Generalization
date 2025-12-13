@@ -7,6 +7,9 @@ parser.add_argument("--domain", "-d", default="sketch", help="Target")
 parser.add_argument("--gpu", "-g", default=0, type=int, help="Gpu ID")
 parser.add_argument("--times", "-t", default=1, type=int, help="Repeat times")
 parser.add_argument("--root", default=None, type=str)
+parser.add_argument(
+    "--author", "-a", default=None, type=str, help="Author name for MLFlow tracking"
+)
 
 args = parser.parse_args()
 
@@ -16,7 +19,7 @@ source = ["photo", "cartoon", "art_painting", "sketch"]
 target = args.domain
 source.remove(target)
 
-input_dir = "/kaggle/working/Domain-Generalization/data/datalists"  # update this path to your datalist folder
+input_dir = "/kaggle/working/Domain-Generalization/data/datalists"
 output_dir = "outputs"
 
 config = "PACS/ResNet50"
@@ -33,5 +36,6 @@ for i in range(args.times):
         f"--target {target} "
         f"--input_dir {input_dir} "
         f"--output_dir {output_dir} "
-        f"--config {config}",
+        f"--config {config} "
+        f"--author {args.author}",
     )
