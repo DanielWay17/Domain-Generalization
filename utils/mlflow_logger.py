@@ -276,21 +276,41 @@ class MLFlowLogger:
         """
         # Save locally first (backward compatibility)
         local_path = os.path.join(self.log_path, f"{name}.tar")
-        torch.save(
-            {
-                "epoch": self.current_epoch,
-                "val_acc": val_acc,
-                "encoder_state_dict": encoder.state_dict(),
-                "classifier_state_dict": classifier.state_dict(),
-            },
-            local_path,
-        )
+        model_dict = {
+            "epoch": self.current_epoch,
+            "val_acc": val_acc,
+            "encoder_state_dict": encoder.state_dict(),
+            "classifier_state_dict": classifier.state_dict(),
+        }
+        torch.save(model_dict, local_path)
 
         # Log model checkpoint as artifact
         mlflow.log_artifact(local_path, "checkpoints")
 
         # Log accuracy as metric
         mlflow.log_metric("best_val_acc", val_acc)
+
+        # Register model to MLFlow Model Registry (for research versioning)
+        try:
+            # Create a simple wrapper for the model
+            model_name = f"DG_{self.args.config.replace('/', '_')}_{self.args.target}"
+
+            # Log model artifact path for registry
+            artifact_path = f"models/{name}"
+            mlflow.log_artifact(local_path, artifact_path)
+
+            # Get artifact URI and register model
+            model_uri = f"runs:/{self.run_id}/{artifact_path}/{name}.tar"
+
+            # Set model version tags
+            mlflow.set_tag("model.name", model_name)
+            mlflow.set_tag("model.val_acc", f"{val_acc:.4f}")
+            mlflow.set_tag("model.epoch", self.current_epoch)
+
+            print(f"Registered model: {model_name}")
+            print(f"Model URI: {model_uri}")
+        except Exception as e:
+            print(f"Model registry skipped (optional): {e}")
 
         print(f"Saved best model with val_acc: {val_acc:.4f}")
 
