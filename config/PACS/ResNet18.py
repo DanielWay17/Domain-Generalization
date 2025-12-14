@@ -7,8 +7,8 @@ warmup_type = "sigmoid"
 lr = 0.001
 lr_decay_rate = 0.1
 lam_const = 5.0  # loss weight for factorization loss
-T = 10.0
-k = 308
+T = 5.0  # temperature param for Gumbel-Softmax: 5 for PACS
+k = 308  # 60% of 512 dim
 
 num_classes = 7
 
@@ -57,7 +57,7 @@ discriminator = {
     "name": "base",
     "feature_dim": 512,
     "hidden_dims": [512, 256],
-    "gan_type": "vanilla",  # Options: 'vanilla', 'wgan', 'wgan_gp'
+    "gan_type": "wgan",  # Options: 'vanilla', 'wgan', 'wgan_gp'
 }
 networks["discriminator"] = discriminator
 
@@ -103,20 +103,20 @@ classifier_optimizer = {
 }
 optimizer["classifier_optimizer"] = classifier_optimizer
 
-# GAN optimizers
+# GAN optimizers (RMSProp for standard WGAN as per original paper)
 generator_optimizer = {
-    "optim_type": "adam",
-    "lr": 0.0002,
-    "betas": (0.5, 0.999),
+    "optim_type": "rmsprop",
+    "lr": 0.00005,  # WGAN paper uses 5e-5
+    "alpha": 0.99,
     "weight_decay": 0.0,
     "sched_type": "constant",
 }
 optimizer["generator_optimizer"] = generator_optimizer
 
 discriminator_optimizer = {
-    "optim_type": "adam",
-    "lr": 0.0002,
-    "betas": (0.5, 0.999),
+    "optim_type": "rmsprop",
+    "lr": 0.00005,  # WGAN paper uses 5e-5
+    "alpha": 0.99,
     "weight_decay": 0.0,
     "sched_type": "constant",
 }
