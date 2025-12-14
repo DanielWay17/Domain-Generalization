@@ -1,16 +1,16 @@
 config = {}
 
-batch_size = 16
+batch_size = 32
 epoch = 50
 warmup_epoch = 5
 warmup_type = "sigmoid"
 lr = 0.001
 lr_decay_rate = 0.1
 lam_const = 5.0  # loss weight for factorization loss
-T = 10.0
-k = 1228
+T = 5.5  # temperature param for Gumbel-Softmax 2 for Digits-DG and 5 for PACS
+k = 1228  # 60% dimention select
 
-num_classes = 7
+num_classes = 7  # dog, elephant, giraffe, guitar, house, horse, and person
 
 config["batch_size"] = batch_size
 config["epoch"] = epoch
@@ -59,7 +59,7 @@ discriminator = {
     "name": "base",
     "feature_dim": 2048,
     "hidden_dims": [2048, 1024],
-    "gan_type": "vanilla",  # Options: 'vanilla', 'wgan', 'wgan_gp'
+    "gan_type": "wgan",  # Options: 'vanilla', 'wgan', 'wgan_gp'
 }
 networks["discriminator"] = discriminator
 
@@ -104,20 +104,20 @@ classifier_optimizer = {
 }
 optimizer["classifier_optimizer"] = classifier_optimizer
 
-# GAN optimizer configs
+# GAN optimizer configs (RMSProp for standard WGAN as per original paper)
 generator_optimizer = {
-    "optim_type": "adam",
-    "lr": 0.0002,
-    "betas": (0.5, 0.999),
+    "optim_type": "rmsprop",
+    "lr": 0.00005,  # WGAN paper uses 5e-5
+    "alpha": 0.99,
     "weight_decay": 0.0,
     "sched_type": "constant",
 }
 optimizer["generator_optimizer"] = generator_optimizer
 
 discriminator_optimizer = {
-    "optim_type": "adam",
-    "lr": 0.0002,
-    "betas": (0.5, 0.999),
+    "optim_type": "rmsprop",
+    "lr": 0.00005,  # WGAN paper uses 5e-5
+    "alpha": 0.99,
     "weight_decay": 0.0,
     "sched_type": "constant",
 }
