@@ -8,7 +8,11 @@ parser.add_argument("--gpu", "-g", default=0, type=int, help="Gpu ID")
 parser.add_argument("--times", "-t", default=1, type=int, help="Repeat times")
 parser.add_argument("--root", default=None, type=str)
 parser.add_argument(
-    "--author", "-a", default=None, type=str, help="Author name for MLFlow tracking"
+    "--author",
+    "-a",
+    default="unknown",
+    type=str,
+    help="Author name for MLFlow tracking",
 )
 
 args = parser.parse_args()

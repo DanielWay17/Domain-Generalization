@@ -352,7 +352,7 @@ class Trainer:
 
     def do_training(self):
         self.logger = MLFlowLogger(self.args, self.config, update_frequency=30)
-        self.logger.save_config()
+        # Config will be saved at end of training (after all epochs)
 
         self.epochs = self.config["epoch"]
         self.results = {
@@ -382,7 +382,8 @@ class Trainer:
         test_res = self.results["test"]
         self.logger.save_best_acc(val_res, test_res, self.best_acc, self.best_epoch - 1)
 
-        # End MLFlow run
+        # Save final config and end MLFlow run
+        self.logger.save_config()
         self.logger.finish()
 
         return self.logger
