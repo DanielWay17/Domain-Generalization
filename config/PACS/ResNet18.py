@@ -44,6 +44,15 @@ networks["encoder"] = encoder
 classifier = {"name": "base", "in_dim": 512, "num_classes": num_classes}
 networks["classifier"] = classifier
 
+config["networks"] = networks
+
+# =============================================================================
+# GAN Configuration (Centralized Control)
+# =============================================================================
+# Change this single variable to switch between GAN variants.
+# The optimizer and architecture will be automatically configured.
+GAN_TYPE = "wgan"  # Options: 'vanilla', 'wgan', 'wgan_gp'
+
 # GAN networks
 generator = {
     "name": "base",
@@ -57,7 +66,7 @@ discriminator = {
     "name": "base",
     "feature_dim": 512,
     "hidden_dims": [512, 256],
-    "gan_type": "wgan",  # Options: 'vanilla', 'wgan', 'wgan_gp'
+    "gan_type": GAN_TYPE,
 }
 networks["discriminator"] = discriminator
 
@@ -66,11 +75,13 @@ config["networks"] = networks
 # GAN training configuration
 gan_config = {
     "enabled": True,
-    "type": "wgan",  # Options: 'vanilla', 'wgan', 'wgan_gp'
+    "type": GAN_TYPE,
     "beta_normal": 1.0,  # Weight for Normal loss in lid loss
     "lambda_gp": 10.0,  # Gradient penalty coefficient for WGAN-GP
     "mu0": 0.0,  # Target mean for Normal loss
-    "critic_steps": 5,  # Number of discriminator updates per generator update
+    "critic_steps": (
+        5 if GAN_TYPE != "vanilla" else 1
+    ),  # WGAN needs multiple critic steps
     "encoder_lid_weight": 0.1,  # Weight for encoder normal loss in total loss
 }
 config["gan"] = gan_config
@@ -103,23 +114,59 @@ classifier_optimizer = {
 }
 optimizer["classifier_optimizer"] = classifier_optimizer
 
-# GAN optimizers (RMSProp for standard WGAN as per original paper)
-generator_optimizer = {
-    "optim_type": "rmsprop",
-    "lr": 0.00005,  # WGAN paper uses 5e-5
-    "alpha": 0.99,
-    "weight_decay": 0.0,
-    "sched_type": "constant",
-}
-optimizer["generator_optimizer"] = generator_optimizer
+# =============================================================================
+# GAN Optimizer Auto-Selection (Based on GAN_TYPE)
+# =============================================================================
+if GAN_TYPE == "wgan_gp":
+    # WGAN-GP: Adam with beta1=0 (as per Gulrajani et al., 2017)
+    generator_optimizer = {
+        "optim_type": "adam",
+        "lr": 1e-4,
+        "betas": (0.0, 0.9),  # Critical: beta1=0 for stable GP training
+        "weight_decay": 0.0,
+        "sched_type": "constant",
+    }
+    discriminator_optimizer = {
+        "optim_type": "adam",
+        "lr": 1e-4,
+        "betas": (0.0, 0.9),
+        "weight_decay": 0.0,
+        "sched_type": "constant",
+    }
+elif GAN_TYPE == "wgan":
+    # WGAN (Weight Clipping): RMSprop (as per Arjovsky et al., 2017)
+    generator_optimizer = {
+        "optim_type": "rmsprop",
+        "lr": 5e-5,
+        "alpha": 0.99,
+        "weight_decay": 0.0,
+        "sched_type": "constant",
+    }
+    discriminator_optimizer = {
+        "optim_type": "rmsprop",
+        "lr": 5e-5,
+        "alpha": 0.99,
+        "weight_decay": 0.0,
+        "sched_type": "constant",
+    }
+else:  # vanilla
+    # Vanilla GAN: Adam with beta1=0.5 (standard practice)
+    generator_optimizer = {
+        "optim_type": "adam",
+        "lr": 2e-4,
+        "betas": (0.5, 0.999),
+        "weight_decay": 0.0,
+        "sched_type": "constant",
+    }
+    discriminator_optimizer = {
+        "optim_type": "adam",
+        "lr": 2e-4,
+        "betas": (0.5, 0.999),
+        "weight_decay": 0.0,
+        "sched_type": "constant",
+    }
 
-discriminator_optimizer = {
-    "optim_type": "rmsprop",
-    "lr": 0.00005,  # WGAN paper uses 5e-5
-    "alpha": 0.99,
-    "weight_decay": 0.0,
-    "sched_type": "constant",
-}
+optimizer["generator_optimizer"] = generator_optimizer
 optimizer["discriminator_optimizer"] = discriminator_optimizer
 
 config["optimizer"] = optimizer
