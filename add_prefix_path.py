@@ -40,19 +40,22 @@ def update_txt_paths(prefix_path, txt_dir, target_files_filter=None):
             if not line:
                 continue
 
-            parts = line.split()
-            # Giả sử format: path label
-            # Nếu path đã là tuyệt đối (bắt đầu bằng /), có thể bỏ qua hoặc xử lý lại tùy ý.
-            # Ở đây ta giả định path đang là tương đối.
-            rel_path = parts[0]
-            label = parts[1] if len(parts) > 1 else "0"
+            # Correct parsing using rsplit to handle paths with spaces (e.g. Real World)
+            parts = line.rsplit(" ", 1)
 
-            # Kiểm tra xem đã có prefix chưa để tránh add 2 lần
-            if not rel_path.startswith("/"):
-                full_path = os.path.join(prefix_path, rel_path)
-                # os.path.join có thể không dùng dấu / nếu chạy trên window local,
-                # nên dùng f-string ép cứng nếu chạy trên linux/kaggle cho chắc.
-                full_path = f"{prefix_path.rstrip('/')}/{rel_path}"
+            if len(parts) < 2:
+                # Handle case where line might already be malformed or empty
+                new_lines.append(f"{line}\n")
+                continue
+
+            rel_path = parts[0]
+            label = parts[1]
+
+            # Check if prefix is already applied
+            if not rel_path.startswith("/") and not rel_path.startswith(prefix_path):
+                # Ensure no double slashes if prefix ends with /
+                clean_prefix = prefix_path.rstrip("/")
+                full_path = f"{clean_prefix}/{rel_path}"
                 new_lines.append(f"{full_path} {label}\n")
             else:
                 new_lines.append(f"{line}\n")
