@@ -31,7 +31,7 @@ source.remove(target)
 input_dir = "/kaggle/working/Domain-Generalization/data/datalists"
 output_dir = "outputs"
 
-config = "PACS/ResNet50"
+config = "OfficeHome/ResNet50"
 
 domain_name = target
 path = os.path.join(output_dir, config.replace("/", "_"), domain_name)
