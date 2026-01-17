@@ -1,6 +1,6 @@
 config = {}
 
-batch_size = 16
+batch_size = 32
 epoch = 50
 warmup_epoch = 5
 warmup_type = "sigmoid"
