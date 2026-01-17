@@ -19,7 +19,12 @@ args = parser.parse_args()
 
 ###############################################################################
 
-source = ["photo", "cartoon", "art_painting", "sketch"]
+source = [
+    "photo",
+    "cartoon",
+    "art_painting",
+    "sketch",
+]  ## ["Art", "Clipart", "Product", "RealWorld"]
 target = args.domain
 source.remove(target)
 
