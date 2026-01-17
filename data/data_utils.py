@@ -11,16 +11,9 @@ def dataset_info(filepath):
     file_names = []
     labels = []
     for row in images_list:
-        try:
-            row_split = row.strip().rsplit(" ", 1)
-            if len(row_split) < 2:
-                print(f"Skipping malformed line (missing label): {row.strip()}")
-                continue
-            file_names.append(row_split[0])
-            labels.append(int(row_split[1]))
-        except ValueError as e:
-            print(f"Skipping line due to parsing error: '{row.strip()}' -- Error: {e}")
-            continue
+        row = row.strip().rsplit(" ", 1)
+        file_names.append(row[0])
+        labels.append(int(row[1]))
 
     return file_names, labels
 
