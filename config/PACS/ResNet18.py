@@ -8,9 +8,7 @@ lr = 0.001
 lr_decay_rate = 0.1
 lam_const = 5.0  # loss weight for factorization loss
 T = 5.0  # temperature param for Gumbel-Softmax: 5 for PACS
-k = 308  # 60% of 512 dim
-T = 5.0  # temperature param for Gumbel-Softmax: 5 for PACS
-k = 308  # 60% of 512 dim
+k = 307  # 60% of 512 dim
 
 num_classes = 7
 
