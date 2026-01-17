@@ -64,10 +64,15 @@ class Discriminator(nn.Module):
     """
     Discriminator/Critic network that distinguishes real from fake causal factors.
 
+    Architecture dynamically adapts based on gan_type:
+    - vanilla: BatchNorm + Dropout (standard GAN training)
+    - wgan: LayerNorm, no Dropout (weight clipping mode)
+    - wgan_gp: LayerNorm, no Dropout (gradient penalty mode)
+
     Args:
         feature_dim: Dimension of input causal factors
         hidden_dims: List of hidden layer dimensions
-        gan_type: 'vanilla' for sigmoid output, 'wgan'/'wgan_gp' for linear output
+        gan_type: 'vanilla', 'wgan', or 'wgan_gp'
     """
 
     def __init__(self, feature_dim=512, hidden_dims=None, gan_type="vanilla"):
@@ -80,21 +85,33 @@ class Discriminator(nn.Module):
         in_dim = feature_dim
 
         for hidden_dim in hidden_dims:
-            layers.extend(
-                [
-                    nn.Linear(in_dim, hidden_dim),
-                    nn.LeakyReLU(0.2, inplace=True),
-                    nn.Dropout(0.3),
-                ]
-            )
+            # Linear layer
+            layers.append(nn.Linear(in_dim, hidden_dim))
+
+            # Normalization Strategy (adapts to gan_type)
+            if gan_type == "vanilla":
+                # Vanilla GAN: BatchNorm is acceptable and helps convergence
+                layers.append(nn.BatchNorm1d(hidden_dim))
+            else:
+                # WGAN / WGAN-GP: Must NOT use BatchNorm (breaks Lipschitz constraint)
+                # LayerNorm is the recommended alternative for stable training
+                layers.append(nn.LayerNorm(hidden_dim))
+
+            # Activation
+            layers.append(nn.LeakyReLU(0.2, inplace=True))
+
+            # Dropout Strategy
+            if gan_type == "vanilla":
+                # Vanilla GAN: Dropout helps prevent overfitting
+                layers.append(nn.Dropout(0.3))
+            # WGAN/WGAN-GP: No Dropout (interferes with gradient penalty calculation)
+
             in_dim = hidden_dim
 
-        # Final layer
+        # Final layer (linear output for all types)
+        # - Vanilla: logits fed to BCEWithLogitsLoss (sigmoid included in loss)
+        # - WGAN/WGAN-GP: unbounded critic scores
         layers.append(nn.Linear(in_dim, 1))
-
-        # For vanilla GAN, we don't add sigmoid here
-        # (using BCEWithLogitsLoss which includes sigmoid)
-        # For WGAN, output is unbounded (no activation)
 
         self.model = nn.Sequential(*layers)
         self.gan_type = gan_type
@@ -107,6 +124,6 @@ class Discriminator(nn.Module):
         Returns:
             scores: Discriminator scores of shape (batch, 1)
                     - For vanilla: logits (pre-sigmoid)
-                    - For WGAN: unbounded critic scores
+                    - For WGAN/WGAN-GP: unbounded critic scores
         """
         return self.model(features)

@@ -65,3 +65,8 @@ results/
 # Copilot
 .copilot/
 .copilot-*/
+.antigravity/*
+
+# BMad
+_bmad/*
+_bmad-output/*
