@@ -65,3 +65,6 @@ results/
 # Copilot
 .copilot/
 .copilot-*/
+
+# .agent
+.agent/
