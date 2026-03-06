@@ -19,6 +19,13 @@ def get_optim_and_scheduler(network, optimizer_config):
             lr=optimizer_config["lr"],
             betas=optimizer_config.get("betas", (0.9, 0.999)),
         )
+    elif optimizer_config["optim_type"] == "rmsprop":
+        optimizer = optim.RMSprop(
+            params,
+            lr=optimizer_config["lr"],
+            alpha=optimizer_config.get("alpha", 0.99),
+            weight_decay=optimizer_config.get("weight_decay", 0.0),
+        )
     else:
         raise ValueError("Optimizer not implemented")
 

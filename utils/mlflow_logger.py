@@ -318,8 +318,8 @@ class MLFlowLogger:
         self,
         val_res: torch.Tensor = None,
         test_res: torch.Tensor = None,
-        val_best: float = None,
-        idx_val_best: int = None,
+        best_acc: float = None,
+        idx_best: int = None,
         name: str = "best_acc.json",
     ) -> None:
         """
@@ -328,8 +328,8 @@ class MLFlowLogger:
         Args:
             val_res: Validation results tensor
             test_res: Test results tensor
-            val_best: Best validation accuracy
-            idx_val_best: Index of best validation epoch
+            best_acc: Best test accuracy
+            idx_best: Index of best epoch
             name: Output filename
         """
         idx_test_best = test_res.argmax()
@@ -337,14 +337,14 @@ class MLFlowLogger:
         print()
         print("*" * 30)
         print(
-            f"Best val {val_best:.4g}, corresponding test {test_res[idx_val_best]:.4g} "
+            f"Best acc {best_acc:.4g}, corresponding test {test_res[idx_best]:.4g} "
             f"- best test: {test_res.max():.4g}"
         )
 
         best_acc_dict = {
-            "epoch_val_best": idx_val_best + 1,
-            "acc_val_best": val_best.item() if hasattr(val_best, "item") else val_best,
-            "acc_val_best_test": test_res[idx_val_best].item(),
+            "epoch_best": idx_best + 1,
+            "acc_best": best_acc.item() if hasattr(best_acc, "item") else best_acc,
+            "acc_best_test": test_res[idx_best].item(),
             "epoch_test_best": idx_test_best.item() + 1,
             "acc_test_best": test_res.max().item(),
         }
@@ -358,10 +358,10 @@ class MLFlowLogger:
         mlflow.log_artifact(local_path, "results")
 
         # Log final metrics
-        mlflow.log_metric("final/best_val_acc", best_acc_dict["acc_val_best"])
-        mlflow.log_metric("final/best_val_test_acc", best_acc_dict["acc_val_best_test"])
+        mlflow.log_metric("final/best_acc", best_acc_dict["acc_best"])
+        mlflow.log_metric("final/best_acc_test", best_acc_dict["acc_best_test"])
         mlflow.log_metric("final/best_test_acc", best_acc_dict["acc_test_best"])
-        mlflow.log_metric("final/best_val_epoch", best_acc_dict["epoch_val_best"])
+        mlflow.log_metric("final/best_epoch", best_acc_dict["epoch_best"])
         mlflow.log_metric("final/best_test_epoch", best_acc_dict["epoch_test_best"])
 
     def finish(self) -> None:
